@@ -331,6 +331,8 @@ internal sealed class DockWindow : Window
         string c = cls.ToString();
         if (c is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
         if (Native.DwmGetWindowAttribute(fg, 14, out int cloaked, 4) == 0 && cloaked != 0) return false;
+        // A normally maximized window (Claude, Explorer, editors) keeps its resize frame; real fullscreen (F11, video, games) drops it.
+        if (Native.IsZoomed(fg) && (Native.GetWindowLong(fg, Native.GWL_STYLE) & Native.WS_THICKFRAME) != 0) return false;
         if (!Native.GetWindowRect(fg, out var r)) return false;
         var scr = TargetBounds;
         return r.Left <= scr.Left && r.Top <= scr.Top && r.Right >= scr.Right && r.Bottom >= scr.Bottom;
@@ -813,7 +815,7 @@ internal sealed class DockWindow : Window
         b.MouseEnter += (_, _) => PlayEnterAnimation(b);
         b.MouseEnter += (_, _) => Gfx.FadeBg(b, Theme.Hover);
         b.MouseLeave += (_, _) => Gfx.FadeBg(b, Brushes.Transparent);
-        b.MouseLeftButtonUp += (_, _) => { if (!editing) PlayClickAnimation((FrameworkElement)b.Child); Activate(b.Entry); };
+        b.MouseLeftButtonUp += (_, _) => { if (!editing) PlayClickAnimation((FrameworkElement)b.Child); Activate(b.Entry, b); };
         b.MouseDown += (_, ev) => { if (ev.ChangedButton == MouseButton.Middle) Launch(b.Entry.Path); };
         b.ContextMenuOpening += (_, _) => { try { RefreshApps(); } catch { } FillMenu(b.ContextMenu, b.Entry); };       // fresh window titles for the menu
         return b;
@@ -931,8 +933,10 @@ internal sealed class DockWindow : Window
         if (pid != Environment.ProcessId) lastExternalFg = fg;
     }
 
-    private void Activate(AppEntry e)
+    private void Activate(AppEntry e, FrameworkElement? anchor = null)
     {
+        // Several windows open: let the user pick one from the thumbnails instead of cycling blindly.
+        if (anchor != null && e.Windows.Count > 1) { WindowPreview.ShowFor(anchor, e); return; }
         if (!ToggleOrFocus(e.Windows)) Launch(e.Path);
     }
 
@@ -1414,7 +1418,9 @@ internal sealed class DockWindow : Window
                 int vh = vis.Bottom - vis.Top;
                 if (vh < 120) return true;
                 bool zoomed = Native.IsZoomed(h);
-                if (!zoomed && vis.Left <= scr.Left && vis.Top <= scr.Top && vis.Right >= scr.Right && vis.Bottom >= scr.Bottom) return true;     // true full screen (video, game)
+                bool framed = (Native.GetWindowLong(h, Native.GWL_STYLE) & Native.WS_THICKFRAME) != 0;
+                // True full screen (F11, video, game) drops the resize frame; a framed window that merely fills the screen is not full screen and must stay above the dock.
+                if (!framed && vis.Left <= scr.Left && vis.Top <= scr.Top && vis.Right >= scr.Right && vis.Bottom >= scr.Bottom) return true;
                 bool overlaps = IsTop ? vis.Top < areaTop : vis.Bottom > areaBottom;
                 if (overlaps) fixes.Add((h, win, vis, zoomed));
             }
@@ -1425,7 +1431,7 @@ internal sealed class DockWindow : Window
         foreach (var (h, win, vis, zoomed) in fixes)
         {
             int l, t, r, b;
-            if (zoomed) { l = scr.Left; r = scr.Right; t = areaTop; b = areaBottom; }
+            if (zoomed || (vis.Left <= scr.Left && vis.Right >= scr.Right)) { l = scr.Left; r = scr.Right; t = areaTop; b = areaBottom; }
             else
             {
                 int areaH = areaBottom - areaTop, newH = Math.Min(vis.Bottom - vis.Top, areaH);

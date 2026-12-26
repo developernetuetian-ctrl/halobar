@@ -46,18 +46,24 @@ internal sealed class WindowPreview : Window
         {
             timer.Stop();
             if (!anchor.IsMouseOver || blocked()) return;
-            var e = entry();
-            if (e.Windows.Count == 0) return;
-            current?.Close();
-            // Halobar is system-DPI aware, so a window created normally is bitmap-scaled and shifted on a multi-monitor, mixed-DPI
-            // setup (the preview showed up in the wrong place, or not at all). Create this one per-monitor-v2 aware instead.
-            var old = SetThreadDpiAwarenessContext(new IntPtr(-4));
-            try { current = new WindowPreview(anchor, e); current.Show(); }
-            finally { if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old); }
+            ShowFor(anchor, entry());
         };
         anchor.MouseEnter += (_, _) => { closeTimer?.Stop(); timer.Start(); };
         anchor.MouseLeave += (_, _) => { timer.Stop(); ScheduleClose(); };
         anchor.PreviewMouseLeftButtonDown += (_, _) => { timer.Stop(); current?.Close(); };
+    }
+
+    /// <summary>Opens the thumbnail picker for <paramref name="e"/> right now (used when a click on an app with several windows should let the user choose).</summary>
+    public static void ShowFor(FrameworkElement anchor, AppEntry e)
+    {
+        if (e.Windows.Count == 0) return;
+        closeTimer?.Stop();
+        current?.Close();
+        // Halobar is system-DPI aware, so a window created normally is bitmap-scaled and shifted on a multi-monitor, mixed-DPI
+        // setup (the preview showed up in the wrong place, or not at all). Create this one per-monitor-v2 aware instead.
+        var old = SetThreadDpiAwarenessContext(new IntPtr(-4));
+        try { current = new WindowPreview(anchor, e); current.Show(); }
+        finally { if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old); }
     }
 
     private static void ScheduleClose()

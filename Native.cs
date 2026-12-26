@@ -34,6 +34,8 @@ internal static class Native
     public const uint ABE_TOP = 1, ABE_BOTTOM = 3;
     public const int ABS_AUTOHIDE = 1, ABS_ALWAYSONTOP = 2;
     public const int GWL_EXSTYLE = -20;
+    public const int GWL_STYLE = -16;
+    public const int WS_THICKFRAME = 0x00040000;
     public const int WS_EX_TOPMOST = 0x00000008, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x08000000;
     public const uint WM_CLOSE = 0x10, WM_WINDOWPOSCHANGING = 0x0046, WM_NCHITTEST = 0x0084;
     public static readonly IntPtr HTTRANSPARENT = new(-1);

@@ -248,12 +248,12 @@ internal sealed class SettingsWindow : Window
         SliderRow("Edge distance", 0, 24, S.Distance, v => $"{v:0} px", v => S.Distance = v);
         Toggle("Hide the Windows taskbar", S.HideTaskbar, v => S.HideTaskbar = v, "Halobar replaces it; it returns when you quit");
         Toggle("Auto-hide", S.AutoHide, v => S.AutoHide = v, "Slides away and returns at the screen edge");
-        Segmented("Icon animation", new[] { "None", "Zoom", "Lift", "Bounce", "Wobble", "Glow", "Liquid" }, S.Animation, v => { S.Animation = v; S.Magnify = v != "None"; }, compact: true);
-        Toggle("Show Start button", S.ShowStart, v => S.ShowStart = v, last: true);
+        Segmented("Icon animation", new[] { "None", "Zoom", "Lift", "Bounce", "Wobble", "Glow", "Liquid" }, S.Animation, v => { S.Animation = v; S.Magnify = v != "None"; }, last: true, compact: true);
 
         Section("Appearance");
         AddRow(LabelRow("Style", StylePicker(), "Look & feel of the taskbar"));
-        AddRow(LabelRow("Accent color", Swatches()), true);
+        AddRow(LabelRow("Accent color", Swatches()));
+        Toggle("Transparent Start menu", SysToggle.TransparencyEffects, v => SysToggle.TransparencyEffects = v, "Toggles Windows transparency effects (Acrylic/Mica on Start menu & OS UI)", last: true);
 
         Section("Widgets", "Switch widgets on or off and use the arrows to change their order on the dock.");
         Toggle("24-hour clock", S.Clock24, v => S.Clock24 = v);

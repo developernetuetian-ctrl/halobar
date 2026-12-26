@@ -349,6 +349,31 @@ internal static class SysToggle
         }
     }
 
+    public static bool TransparencyEffects
+    {
+        get { using var k = Registry.CurrentUser.OpenSubKey(Personalize); return k?.GetValue("EnableTransparency") is not int v || v != 0; }
+        set
+        {
+            using var k = Registry.CurrentUser.CreateSubKey(Personalize);
+            k.SetValue("EnableTransparency", value ? 1 : 0, RegistryValueKind.DWord);
+            ApplyTransparencyLive();
+        }
+    }
+
+    /// <summary>Makes Start/Search/flyouts pick up a changed transparency setting immediately (no sign-out).</summary>
+    private static void ApplyTransparencyLive()
+    {
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            foreach (var topic in new[] { "ImmersiveColorSet", "WindowsThemeElement" })
+                Native.SendMessageTimeout(new IntPtr(0xFFFF), 0x1A, IntPtr.Zero, topic, 2, 500, out _);
+            // These shell hosts cache the acrylic state; Windows relaunches them on demand.
+            foreach (var name in new[] { "StartMenuExperienceHost", "SearchHost", "ShellExperienceHost" })
+                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name))
+                    try { pr.Kill(); } catch { }
+        });
+    }
+
     /// <summary>Built-in display brightness 0..100, or null when unsupported (desktop monitors).</summary>
     public static int? GetBrightness()
     {
